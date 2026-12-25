@@ -1,15 +1,20 @@
-﻿name: Build VoidLink IPA (iPad 10)
+name: Build VoidLink IPA (iPad 10)
 
 on:
   workflow_dispatch:
   push:
     branches:
       - build/ipad10
+      - build/ipad10-matrix
 
 jobs:
   build:
     name: Build unsigned VoidLink IPA
-    runs-on: macos-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-26, macos-15-intel]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,7 +59,7 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: VoidLink-unsigned-ipa
+          name: VoidLink-unsigned-ipa-${{ matrix.os }}
           path: build/VoidLink-unsigned.ipa
           retention-days: 3
 
@@ -62,8 +67,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: VoidLink-build-log
+          name: VoidLink-build-log-${{ matrix.os }}
           path: build/xcodebuild.log
           if-no-files-found: ignore
           retention-days: 3
-
