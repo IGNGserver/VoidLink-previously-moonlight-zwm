@@ -1,0 +1,68 @@
+name: Build VoidLink IPA (iPad 10)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/ipad10
+
+jobs:
+  build:
+    name: Build unsigned VoidLink IPA
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project VoidLink.xcodeproj
+
+      - name: Build archive
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xcodebuild -project VoidLink.xcodeproj \
+            -scheme VoidLink \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/VoidLink.xcarchive" \
+            archive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED="NO" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            CODE_SIGNING_ALLOWED="NO" \
+            DEVELOPMENT_TEAM="" \
+            | tee build/xcodebuild.log
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build/VoidLink.xcarchive/Products/Applications -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          rm -rf build/IPA
+          mkdir -p build/IPA/Payload
+          cp -R "$APP" build/IPA/Payload/
+          cd build/IPA
+          zip -qry ../VoidLink-unsigned.ipa Payload
+          ls -lh ../VoidLink-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoidLink-unsigned-ipa
+          path: build/VoidLink-unsigned.ipa
+          retention-days: 3
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoidLink-build-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 3
