@@ -1,4 +1,4 @@
-name: Build VoidLink IPA (iPad 10)
+﻿name: Build VoidLink IPA (iPad 10)
 
 on:
   workflow_dispatch:
@@ -66,3 +66,4 @@ jobs:
           path: build/xcodebuild.log
           if-no-files-found: ignore
           retention-days: 3
+
